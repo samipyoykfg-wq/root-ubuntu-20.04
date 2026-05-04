@@ -1,0 +1,54 @@
+name: SSH Session (Root)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Update system
+        run: |
+          sudo apt update -y
+
+      - name: Install tmate
+        run: |
+          sudo apt install -y tmate
+
+      - name: Enable root access (temporary)
+        run: |
+          # تعيين باسورد للروت
+          echo "root:123456" | sudo chpasswd
+
+          # السماح بتسجيل دخول root
+          sudo sed -i 's/^#PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config
+          sudo sed -i 's/^PermitRootLogin.*/PermitRootLogin yes/' /etc/ssh/sshd_config
+
+          sudo service ssh restart
+
+      - name: Start SSH session
+        run: |
+          echo "=============================="
+          echo "🚀 STARTING ROOT SESSION"
+          echo "=============================="
+
+          tmate -S /tmp/tmate.sock new-session -d
+          tmate -S /tmp/tmate.sock wait tmate-ready
+
+          echo ""
+          echo "🔐 SSH:"
+          tmate -S /tmp/tmate.sock display -p '#{tmate_ssh}'
+
+          echo ""
+          echo "🌐 WEB:"
+          tmate -S /tmp/tmate.sock display -p '#{tmate_web}'
+
+          echo ""
+          echo "👤 Root Password: 123456"
+          echo "=============================="
+
+      - name: Keep alive
+        run: |
+          sleep 21600
